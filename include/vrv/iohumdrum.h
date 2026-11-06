@@ -58,6 +58,7 @@ namespace vrv {
 
 class Beam;
 class Chord;
+class Dynam;
 class Layer;
 class Measure;
 class ScoreDef;
@@ -893,7 +894,7 @@ protected:
     void appendTextToRend(Rend *rend, const std::string &content);
     void parseMultiVerovioOptions(std::map<std::string, std::string> &parameters, const std::string &input);
     void addSforzandoToNote(hum::HTp token, int staffindex);
-    void addDynamicsMark(hum::HTp dyntok, hum::HTp token, hum::HLp line, const std::string &letters, int staffindex,
+    Dynam *addDynamicsMark(hum::HTp dyntok, hum::HTp token, hum::HLp line, const std::string &letters, int staffindex,
         int staffadj, int trackdiff);
     bool hasNoStaves(hum::HumdrumFile &infile);
     hum::HTp getVisualKeySignature(hum::HTp keysigtok);

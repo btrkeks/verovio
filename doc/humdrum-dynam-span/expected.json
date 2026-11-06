@@ -1,0 +1,782 @@
+{
+  "dash-cresc": {
+    "element": "dynam",
+    "text": "p cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "levels": [
+      "f"
+    ],
+    "dashes": true,
+    "gap": true,
+    "ink_separation": true
+  },
+  "word-dim": {
+    "element": "dynam",
+    "text": "decresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": null,
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false
+  },
+  "word-cresc": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": null,
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false
+  },
+  "dash-dim": {
+    "element": "dynam",
+    "text": "calando",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true
+  },
+  "through-end": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+5",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true
+  },
+  "through-end-dim": {
+    "element": "dynam",
+    "text": "decresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+5",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true
+  },
+  "single-note": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+2",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false
+  },
+  "single-note-dim": {
+    "element": "dynam",
+    "text": "decresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+2",
+      "extender": null,
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false
+  },
+  "rdf-cresc": {
+    "element": "dynam",
+    "text": "molto poco cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "style": "italic"
+  },
+  "rdf-dim": {
+    "element": "dynam",
+    "text": "molto dim.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "style": "normal"
+  },
+  "color-vgrp": {
+    "element": "dynam",
+    "text": "p poco cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "201",
+      "color": "red"
+    },
+    "levels": [
+      "f"
+    ],
+    "dashes": true,
+    "gap": true,
+    "ink_separation": true
+  },
+  "vgrp": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "levels": [
+      "ff"
+    ],
+    "dashes": true,
+    "aligned": true
+  },
+  "no-end": {
+    "element": "dir",
+    "text": "poco cresc.",
+    "attrs": {
+      "staff": "1",
+      "tstamp": "1",
+      "tstamp2": null,
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "no-end-dim": {
+    "element": "dir",
+    "text": "poco decresc.",
+    "attrs": {
+      "staff": "1",
+      "tstamp": "1",
+      "tstamp2": null,
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "legacy-text-wedge": {
+    "element": "hairpin",
+    "attrs": {
+      "form": "cres",
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "staff": "1",
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "disabled-looks": {
+    "element": "hairpin",
+    "attrs": {
+      "form": "cres",
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "staff": "1",
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "cross-barline": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "3",
+      "tstamp2": "1m+2",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true
+  },
+  "cross-system": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "1m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "systems": 2
+  },
+  "above": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": "above",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "side": "above"
+  },
+  "below-bottom": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "2",
+      "place": "below",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "side": "below"
+  },
+  "lower-default": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "2",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "side": "below"
+  },
+  "between": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1 2",
+      "place": "between",
+      "vgrp": "100"
+    },
+    "dashes": true
+  },
+  "center-state": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1 2",
+      "place": "between",
+      "vgrp": null
+    },
+    "dashes": true
+  },
+  "forced-above": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": "above",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "side": "above"
+  },
+  "forced-below-offset": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "2",
+      "place": "below",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "side": "below"
+  },
+  "no-vgrp": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": null
+    },
+    "dashes": true
+  },
+  "both-looks": {
+    "element": "dynam",
+    "text": "cresc.",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true
+  },
+  "p-cresc-dash": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "gap": true,
+    "ink_separation": true
+  },
+  "ff-dim-word": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": null,
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false,
+    "text": "ff dim.",
+    "gap": true,
+    "ink_separation": true
+  },
+  "level-placement-conflict": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": "above",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "cresc.",
+    "levels": [
+      "p"
+    ],
+    "level_attrs": [
+      {
+        "place": "below"
+      }
+    ],
+    "ink_separation": true
+  },
+  "level-editorial": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "[p] cresc.",
+    "levels": [],
+    "supplied": true,
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-color-placement": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": "above",
+      "vgrp": "201",
+      "color": "red"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "gap": true,
+    "level_color": "blue",
+    "ink_separation": true
+  },
+  "level-vgrp-conflict": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "201"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-custom-text": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false,
+    "text": "sempre p cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-enclosure": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "[p] cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-below": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": "below",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "gap": true,
+    "ink_separation": true
+  },
+  "level-legacy-wedge": {
+    "element": "hairpin",
+    "attrs": {
+      "form": "cres",
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "staff": "1",
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "level-editorial-curly": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false,
+    "text": "{ p } cresc.",
+    "levels": [],
+    "supplied": false,
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-hp-above": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": "above",
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "gap": true,
+    "ink_separation": true
+  },
+  "level-justified": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-no-end": {
+    "element": "dir",
+    "text": "poco cresc.",
+    "attrs": {
+      "staff": "1",
+      "tstamp": "1",
+      "tstamp2": null,
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "level-disabled": {
+    "element": "hairpin",
+    "attrs": {
+      "form": "cres",
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "staff": "1",
+      "extender": null
+    },
+    "dashes": false,
+    "unchanged": true
+  },
+  "level-vgrp-zero": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "201"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "verifier-level-enclosed": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "(p) cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "verifier-level-editorial": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "[p] cresc.",
+    "levels": [],
+    "supplied": true,
+    "ink_separation": true,
+    "gap": true
+  },
+  "verifier-level-custom": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false,
+    "text": "sempre p cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-centered": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "gap": true,
+    "ink_separation": true
+  },
+  "level-editorial-plain": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "p cresc.",
+    "gap": true,
+    "ink_separation": true,
+    "supplied": true
+  },
+  "level-angle": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false,
+    "text": "< p > cresc.",
+    "gap": true,
+    "ink_separation": true
+  },
+  "level-decorated-color": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "(p) cresc.",
+    "gap": true,
+    "ink_separation": true,
+    "supplied": true,
+    "level_color": "blue"
+  },
+  "level-custom-color": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "0m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": false,
+    "text": "sempre p cresc.",
+    "gap": true,
+    "ink_separation": true,
+    "level_color": "blue"
+  },
+  "level-custom-text-long": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "1m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "sempre p cresc.",
+    "levels": [],
+    "ink_separation": true,
+    "gap": true
+  },
+  "level-editorial-curly-long": {
+    "element": "dynam",
+    "attrs": {
+      "tstamp": "1",
+      "tstamp2": "1m+4",
+      "extender": "true",
+      "staff": "1",
+      "place": null,
+      "vgrp": "100"
+    },
+    "dashes": true,
+    "text": "{ p } cresc.",
+    "levels": [],
+    "supplied": false,
+    "ink_separation": true,
+    "gap": true
+  }
+}

@@ -19139,7 +19139,78 @@ void HumdrumInput::processDynamics(hum::HTp token, int staffindex)
             }
         }
 
-        addDynamicsMark(dyntok, token, line, letters, si, staffadj, trackdiff);
+        Dynam *level = addDynamicsMark(dyntok, token, line, letters, si, staffadj, trackdiff);
+
+        auto createWordedSpan = [&](bool crescendo, bool dashed) {
+            Dynam *dynam = new Dynam();
+            std::string content = crescendo ? "cresc." : "decresc.";
+            const std::string &signifier = crescendo ? m_signifiers.cresctext : m_signifiers.decresctext;
+            const std::string &style = crescendo ? m_signifiers.crescfontstyle : m_signifiers.decrescfontstyle;
+            if (!signifier.empty()) {
+                content = signifier;
+            }
+            std::string pintext = getLayoutParameter(dyntok, "HP", "t", "", "");
+            if (!pintext.empty()) {
+                hum::HumRegex hre;
+                hre.replaceDestructive(pintext, content, "%s", "g");
+                content = pintext;
+            }
+            addTextElement(dynam, content, style.empty() ? "italic" : style);
+            if (dashed) {
+                dynam->SetExtender(BOOLEAN_true);
+            }
+            return dynam;
+        };
+
+        auto mergeLevel = [&](Dynam *span) {
+            if (!level) {
+                return;
+            }
+            int adjustment = ss[si].m_dynamstaffadj;
+            bool explicitPlace = hasAboveParameter(dyntok, "DY", adjustment)
+                || hasBelowParameter(dyntok, "DY", adjustment) || hasCenterParameter(dyntok, "DY", adjustment);
+            auto levelPlace = level->HasPlace() ? level->GetPlace() : STAFFREL_below;
+            auto spanPlace = span->HasPlace() ? span->GetPlace() : STAFFREL_below;
+            if (explicitPlace && ((level->GetStaff() != span->GetStaff()) || (levelPlace != spanPlace))) {
+                return;
+            }
+            if (explicitPlace && !span->HasPlace()) {
+                span->SetPlace(level->GetPlace());
+            }
+            Text *word = vrv_cast<Text *>(span->FindDescendantByType(TEXT));
+            word->SetText(U"\u2060\u00a0" + word->GetText());
+            Rend *content = new Rend();
+            content->SetHalign(level->GetChildRendAlignment());
+            content->MoveChildrenFrom(level);
+            if (level->HasEnclose()) {
+                Rend *enclosed = new Rend();
+                Text *open = new Text();
+                Text *close = new Text();
+                open->SetText(level->GetEnclose() == ENCLOSURE_paren ? U"(" : U"[");
+                close->SetText(level->GetEnclose() == ENCLOSURE_paren ? U")" : U"]");
+                enclosed->AddChild(open);
+                enclosed->AddChild(content);
+                enclosed->AddChild(close);
+                enclosed->SetHalign(content->GetHalign());
+                std::string color = getLoColor(dyntok, "DY");
+                if (!color.empty()) {
+                    enclosed->SetColor(color);
+                }
+                content = enclosed;
+            }
+            Object *parent = level->GetParent();
+            if (parent->Is(SUPPLIED)) {
+                parent->DeleteChild(level);
+                parent->AddChild(content);
+                parent->GetParent()->DetachChild(parent->GetIdx());
+                span->InsertChild(parent, 0);
+            }
+            else {
+                span->InsertChild(content, 0);
+                parent->DeleteChild(level);
+            }
+            level = nullptr;
+        };
 
         if (hairpins.find("<") != std::string::npos) {
             int endline = false;
@@ -19172,72 +19243,82 @@ void HumdrumInput::processDynamics(hum::HTp token, int staffindex)
             }
 
             if (endtok != NULL) {
-                Hairpin *hairpin = new Hairpin();
-                int newstaff = m_currentstaff - staffadj + staffadj2;
-                if (newstaff < 1) {
-                    newstaff = 1;
-                }
-                if (newstaff > (int)ss.size()) {
-                    newstaff = (int)ss.size();
-                }
-                if ((centerQ || forceCenterQ) && !aboveQ && !belowQ) {
-                    setStaffBetween(hairpin, newstaff);
-                    setPlaceRelStaff(hairpin, "between", showplace);
-                }
-                else {
-                    setStaff(hairpin, newstaff);
-                    if (aboveQ) {
-                        setPlaceRelStaff(hairpin, "above", showplace);
+                auto addSpan = [&](auto *span) {
+                    int newstaff = m_currentstaff - staffadj + staffadj2;
+                    if (newstaff < 1) {
+                        newstaff = 1;
                     }
-                    else if (belowQ) {
-                        setPlaceRelStaff(hairpin, "below", showplace);
+                    if (newstaff > (int)ss.size()) {
+                        newstaff = (int)ss.size();
                     }
-                    else if (forceAboveQ) {
-                        setPlaceRelStaff(hairpin, "above", showplace);
-                    }
-                    else if (forceBelowQ) {
-                        setPlaceRelStaff(hairpin, "below", showplace);
-                    }
-                }
-                setLocationId(hairpin, dyntok, -1);
-                std::string color = getLoColor(dyntok, "HP");
-                if (!color.empty()) {
-                    hairpin->SetColor(color);
-                }
-                hum::HumNum tstamp = getMeasureTstamp(dyntok, si);
-                hum::HumNum tstamp2;
-                if (duration > 0) {
-                    tstamp2 = getMeasureTstamp(dyntok, duration, si);
-                }
-                else {
-                    tstamp2 = getMeasureTstamp(endtok, si);
-                }
-                if ((duration == 0) && (endline || (endtok->find("[[") != std::string::npos))) {
-                    std::vector<humaux::StaffStateVariables> &ss = m_staffstates;
-                    hum::HumNum mfactor = ss[si].meter_bottom / 4;
-                    tstamp2 += endtok->getLine()->getDuration() * mfactor;
-                }
-                int measures = getMeasureDifference(dyntok, endtok);
-
-                setAttachmentType(hairpin, token);
-                pair<int, double> ts2(measures, tstamp2.getFloat());
-                hairpin->SetTstamp2(ts2);
-                hairpin->SetForm(hairpinLog_FORM_cres);
-                addChildMeasureOrSection(hairpin);
-
-                std::string verticalgroup = dyntok->getLayoutParameter("HP", "vg");
-                if (!forceCenterQ) {
-                    // Not allowing vertical groups for "between" placements for now.
-                    if (verticalgroup.empty()) {
-                        // 100 is the default group for dynamics:
-                        hairpin->SetVgrp(VGRP_DYNAM_DEFAULT);
-                    }
-                    else if (std::isdigit(verticalgroup[0])) {
-                        hairpin->SetVgrp(stoi(verticalgroup));
+                    if ((centerQ || forceCenterQ) && !aboveQ && !belowQ) {
+                        setStaffBetween(span, newstaff);
+                        setPlaceRelStaff(span, "between", showplace);
                     }
                     else {
-                        // don't set a vertical group for this token
+                        setStaff(span, newstaff);
+                        if (aboveQ) {
+                            setPlaceRelStaff(span, "above", showplace);
+                        }
+                        else if (belowQ) {
+                            setPlaceRelStaff(span, "below", showplace);
+                        }
+                        else if (forceAboveQ) {
+                            setPlaceRelStaff(span, "above", showplace);
+                        }
+                        else if (forceBelowQ) {
+                            setPlaceRelStaff(span, "below", showplace);
+                        }
                     }
+                    setLocationId(span, dyntok, span->Is(DYNAM) ? 0 : -1);
+                    std::string color = getLoColor(dyntok, "HP");
+                    if (!color.empty()) {
+                        span->SetColor(color);
+                    }
+                    hum::HumNum tstamp2;
+                    if (duration > 0) {
+                        tstamp2 = getMeasureTstamp(dyntok, duration, si);
+                    }
+                    else {
+                        tstamp2 = getMeasureTstamp(endtok, si);
+                    }
+                    if ((duration == 0) && (endline || (endtok->find("[[") != std::string::npos))) {
+                        std::vector<humaux::StaffStateVariables> &ss = m_staffstates;
+                        hum::HumNum mfactor = ss[si].meter_bottom / 4;
+                        tstamp2 += endtok->getLine()->getDuration() * mfactor;
+                    }
+                    int measures = getMeasureDifference(dyntok, endtok);
+
+                    setAttachmentType(span, token);
+                    pair<int, double> ts2(measures, tstamp2.getFloat());
+                    span->SetTstamp2(ts2);
+                    addChildMeasureOrSection(span);
+
+                    std::string verticalgroup = dyntok->getLayoutParameter("HP", "vg");
+                    if (!forceCenterQ) {
+                        // Not allowing vertical groups for "between" placements for now.
+                        if (verticalgroup.empty()) {
+                            // 100 is the default group for dynamics:
+                            span->SetVgrp(VGRP_DYNAM_DEFAULT);
+                        }
+                        else if (std::isdigit(verticalgroup[0])) {
+                            span->SetVgrp(stoi(verticalgroup));
+                        }
+                        else {
+                            // don't set a vertical group for this token
+                        }
+                    }
+                };
+                bool dashed = hasLayoutParameter(dyntok, "HP", "dash");
+                if (dashed || hasLayoutParameter(dyntok, "HP", "word")) {
+                    Dynam *span = createWordedSpan(true, dashed);
+                    addSpan(span);
+                    mergeLevel(span);
+                }
+                else {
+                    Hairpin *hairpin = new Hairpin();
+                    hairpin->SetForm(hairpinLog_FORM_cres);
+                    addSpan(hairpin);
                 }
             }
             else {
@@ -19320,72 +19401,82 @@ void HumdrumInput::processDynamics(hum::HTp token, int staffindex)
             }
 
             if (endtok != NULL) {
-                Hairpin *hairpin = new Hairpin();
-                int newstaff = m_currentstaff - staffadj + staffadj2;
+                auto addSpan = [&](auto *span) {
+                    int newstaff = m_currentstaff - staffadj + staffadj2;
 
-                if (newstaff < 1) {
-                    newstaff = 1;
-                }
-                else if (newstaff > (int)ss.size()) {
-                    newstaff = (int)ss.size();
-                }
-                if ((centerQ || forceCenterQ) && !aboveQ && !belowQ) {
-                    setStaffBetween(hairpin, newstaff);
-                    setPlaceRelStaff(hairpin, "between", showplace);
+                    if (newstaff < 1) {
+                        newstaff = 1;
+                    }
+                    else if (newstaff > (int)ss.size()) {
+                        newstaff = (int)ss.size();
+                    }
+                    if ((centerQ || forceCenterQ) && !aboveQ && !belowQ) {
+                        setStaffBetween(span, newstaff);
+                        setPlaceRelStaff(span, "between", showplace);
+                    }
+                    else {
+                        setStaff(span, newstaff);
+                        if (aboveQ) {
+                            setPlaceRelStaff(span, "above", showplace);
+                        }
+                        else if (belowQ) {
+                            setPlaceRelStaff(span, "below", showplace);
+                        }
+                        else if (forceAboveQ) {
+                            setPlaceRelStaff(span, "above", showplace);
+                        }
+                        else if (forceBelowQ) {
+                            setPlaceRelStaff(span, "below", showplace);
+                        }
+                    }
+                    std::string color = getLoColor(dyntok, "HP");
+                    if (!color.empty()) {
+                        span->SetColor(color);
+                    }
+                    setLocationId(span, dyntok, span->Is(DYNAM) ? 0 : -1);
+                    hum::HumNum tstamp2;
+                    if (duration > 0) {
+                        tstamp2 = getMeasureTstamp(dyntok, duration, si);
+                    }
+                    else {
+                        tstamp2 = getMeasureTstamp(endtok, si);
+                    }
+                    if ((duration == 0) && (endline || (endtok->find("]]") != std::string::npos))) {
+                        std::vector<humaux::StaffStateVariables> &ss = m_staffstates;
+                        hum::HumNum mfactor = ss[si].meter_bottom / 4;
+                        tstamp2 += endtok->getLine()->getDuration() * mfactor;
+                    }
+                    int measures = getMeasureDifference(dyntok, endtok);
+
+                    setAttachmentType(span, token);
+
+                    pair<int, double> ts2(measures, tstamp2.getFloat());
+                    span->SetTstamp2(ts2);
+
+                    addChildMeasureOrSection(span);
+
+                    std::string verticalgroup = dyntok->getLayoutParameter("HP", "vg");
+                    if (verticalgroup.empty()) {
+                        // 100 is the default group for dynamics:
+                        span->SetVgrp(VGRP_DYNAM_DEFAULT);
+                    }
+                    else if (std::isdigit(verticalgroup[0])) {
+                        span->SetVgrp(stoi(verticalgroup));
+                    }
+                    else {
+                        // don't set a vertical group for this token
+                    }
+                };
+                bool dashed = hasLayoutParameter(dyntok, "HP", "dash");
+                if (dashed || hasLayoutParameter(dyntok, "HP", "word")) {
+                    Dynam *span = createWordedSpan(false, dashed);
+                    addSpan(span);
+                    mergeLevel(span);
                 }
                 else {
-                    setStaff(hairpin, newstaff);
-                    if (aboveQ) {
-                        setPlaceRelStaff(hairpin, "above", showplace);
-                    }
-                    else if (belowQ) {
-                        setPlaceRelStaff(hairpin, "below", showplace);
-                    }
-                    else if (forceAboveQ) {
-                        setPlaceRelStaff(hairpin, "above", showplace);
-                    }
-                    else if (forceBelowQ) {
-                        setPlaceRelStaff(hairpin, "below", showplace);
-                    }
-                }
-                std::string color = getLoColor(dyntok, "HP");
-                if (!color.empty()) {
-                    hairpin->SetColor(color);
-                }
-                setLocationId(hairpin, dyntok, -1);
-                hum::HumNum tstamp = getMeasureTstamp(dyntok, si);
-                hum::HumNum tstamp2;
-                if (duration > 0) {
-                    tstamp2 = getMeasureTstamp(dyntok, duration, si);
-                }
-                else {
-                    tstamp2 = getMeasureTstamp(endtok, si);
-                }
-                if ((duration == 0) && (endline || (endtok->find("]]") != std::string::npos))) {
-                    std::vector<humaux::StaffStateVariables> &ss = m_staffstates;
-                    hum::HumNum mfactor = ss[si].meter_bottom / 4;
-                    tstamp2 += endtok->getLine()->getDuration() * mfactor;
-                }
-                int measures = getMeasureDifference(dyntok, endtok);
-
-                setAttachmentType(hairpin, token);
-
-                pair<int, double> ts2(measures, tstamp2.getFloat());
-                hairpin->SetTstamp2(ts2);
-                hairpin->SetForm(hairpinLog_FORM_dim);
-
-                addChildMeasureOrSection(hairpin);
-
-                std::string verticalgroup = dyntok->getLayoutParameter("HP", "vg");
-                if (verticalgroup.empty()) {
-                    // 100 is the default group for dynamics:
-                    hairpin->SetVgrp(VGRP_DYNAM_DEFAULT);
-                }
-                else if (std::isdigit(verticalgroup[0])) {
-                    hairpin->SetVgrp(stoi(verticalgroup));
-                }
-                else {
-                    // don't set a vertical group for this token
+                    Hairpin *hairpin = new Hairpin();
+                    hairpin->SetForm(hairpinLog_FORM_dim);
+                    addSpan(hairpin);
                 }
             }
             else {
@@ -19480,7 +19571,7 @@ void HumdrumInput::processDynamics(hum::HTp token, int staffindex)
 //     The dynamics marking will be added at a tstamp rather than a startid.
 //
 
-void HumdrumInput::addDynamicsMark(hum::HTp dyntok, hum::HTp token, hum::HLp line, const std::string &letters,
+Dynam *HumdrumInput::addDynamicsMark(hum::HTp dyntok, hum::HTp token, hum::HLp line, const std::string &letters,
     int staffindex, int staffadj, int trackdiff)
 {
     std::vector<humaux::StaffStateVariables> &ss = m_staffstates;
@@ -19766,7 +19857,9 @@ void HumdrumInput::addDynamicsMark(hum::HTp dyntok, hum::HTp token, hum::HLp lin
         else if (defaultCenterQ) {
             setPlaceRelStaff(dynam, "between", false);
         }
+        return dynam;
     }
+    return nullptr;
 }
 
 //////////////////////////////

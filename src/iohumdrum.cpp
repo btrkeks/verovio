@@ -29617,6 +29617,13 @@ void HumdrumInput::addTrill(Object *linked, hum::HTp token)
 
     setLocationId(trill, token, subtok);
 
+    if (!m_signifiers.trillFromBelow.empty()
+        && token->compare(tpos + 1, m_signifiers.trillFromBelow.size(), m_signifiers.trillFromBelow) == 0) {
+        trill->SetGlyphAuth("smufl");
+        trill->SetGlyphName("ornamentPrecompSlideTrillDAnglebert");
+        tpos += m_signifiers.trillFromBelow.size();
+    }
+
     if (!m_signifiers.above.empty()) {
         if (tpos < token->size() - 1) {
             if (token->compare(tpos + 1, m_signifiers.above.size(), m_signifiers.above) == 0) {
@@ -31755,6 +31762,7 @@ void HumdrumInput::setSlurLocationId(
 
 void HumdrumInput::parseSignifiers(hum::HumdrumFile &infile)
 {
+    m_signifiers.trillFromBelow.clear();
     hum::HumRegex hre;
     std::vector<hum::HumdrumLine *> refs = infile.getReferenceRecords();
     for (int i = 0; i < (int)refs.size(); ++i) {
@@ -31940,6 +31948,12 @@ void HumdrumInput::parseSignifiers(hum::HumdrumFile &infile)
         }
 
         if (key != "RDF**kern") {
+            continue;
+        }
+
+        // A trill from below describes the ornament glyph, independent of placement.
+        if (value.find("trill from below", equals) != std::string::npos) {
+            m_signifiers.trillFromBelow = signifier;
             continue;
         }
 

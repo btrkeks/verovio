@@ -1,0 +1,19 @@
+**kern	**kern
+*staff2	*staff1
+*clefF4	*clefG2
+*k[]	*k[]
+*M4/4	*M4/4
+=1	=1
+2C	4etV
+.	4dTV
+2G	4bttV
+.	4bttt
+=2	=2
+2C	4et
+!	!LO:TR:acc=#
+.	4dTTV
+2G	(4dTTT
+.	4eVt)
+==	==
+*-	*-
+!!!RDF**kern: V = trill from below

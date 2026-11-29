@@ -11,6 +11,7 @@ This repository is Daniel's `btrkeks/verovio` fork (`rism-digital/verovio` is `u
 - **"Done" means landed on `clef` and pushed to `origin/clef`**, not left on a feature branch. Keep work on a separate branch only when Daniel explicitly asks for a prototype, upstream PR branch, or review-before-landing.
 - **How to land**: Commit cleanly, verify your build/tests, and run `agent-land` (whether working directly on `clef` in default `local` mode or from a temporary worktree). It acquires a lock, rebases onto `clef` if needed, fast-forwards `clef`, pushes `origin/clef`, and cleans up any temporary worktree/branch. Never run ad-hoc `git checkout clef && git merge` from another checkout.
 - **Downstream pin rule**: `verovioxide` (`crates/verovioxide-sys/build.rs`) may only pin commits reachable from `btrkeks/verovio` `origin/clef`. Never pin an unmerged feature-branch commit.
+- **Heavy builds/tests via Slurm**: Route C++ Verovio builds and test suites through `agent-slurm -p verovio-build -- ...` (local Slurm `gates` partition, 4 CPUs / 10G, sets `CMAKE_BUILD_PARALLEL_LEVEL=4`) so builds don't contend with Clef or get starved under `app-t3code-agents.slice`. Keep quick git/check commands direct.
 - **Final reply receipt**: End every completed delivery reply with the exact receipt line printed by `agent-land`:
   - `Landed: clef <sha> (pushed to origin/clef)`
   - or, if intentionally unlanded: `UNLANDED: <branch> (<reason>)`

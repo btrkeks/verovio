@@ -29617,11 +29617,24 @@ void HumdrumInput::addTrill(Object *linked, hum::HTp token)
 
     setLocationId(trill, token, subtok);
 
-    if (!m_signifiers.trillFromBelow.empty()
-        && token->compare(tpos + 1, m_signifiers.trillFromBelow.size(), m_signifiers.trillFromBelow) == 0) {
-        trill->SetGlyphAuth("smufl");
-        trill->SetGlyphName("ornamentPrecompSlideTrillDAnglebert");
-        tpos += m_signifiers.trillFromBelow.size();
+    if (!m_signifiers.trillFromBelow.empty()) {
+        const std::string &fromBelow = m_signifiers.trillFromBelow;
+        auto marksFromBelow
+            = [&](size_t last) { return token->compare(last + 1, fromBelow.size(), fromBelow) == 0; };
+        // A chord gets a single trill, so any of its notes may mark it as starting from below.
+        bool chordFromBelow = false;
+        for (size_t i = 0; !chordFromBelow && i < token->size(); ++i) {
+            if ((token->at(i) != 't') && (token->at(i) != 'T')) continue;
+            if ((i + 1 < token->size()) && ((token->at(i + 1) == 't') || (token->at(i + 1) == 'T'))) ++i;
+            chordFromBelow = marksFromBelow(i);
+        }
+        if (chordFromBelow) {
+            trill->SetGlyphAuth("smufl");
+            trill->SetGlyphName("ornamentPrecompSlideTrillDAnglebert");
+        }
+        if (marksFromBelow(tpos)) {
+            tpos += fromBelow.size();
+        }
     }
 
     if (!m_signifiers.above.empty()) {

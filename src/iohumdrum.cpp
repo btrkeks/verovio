@@ -28979,6 +28979,8 @@ bool HumdrumInput::isLeftmostSystemArpeggio(hum::HTp token)
 void HumdrumInput::addOrnaments(Object *object, hum::HTp token)
 {
     std::vector<string> subtoks = token->getSubtokens();
+    // addMordent reads every subtoken of a chord, so it runs once per token.
+    bool mordentsAdded = false;
 
     for (int t = 0; t < (int)subtoks.size(); t++) {
         std::vector<bool> chartable(128, false);
@@ -28999,8 +29001,9 @@ void HumdrumInput::addOrnaments(Object *object, hum::HTp token)
         if (chartable[',']) {
             addBreath(token, object);
         }
-        if (chartable['W'] || chartable['w'] || chartable['M'] || chartable['m']) {
+        if (!mordentsAdded && (chartable['W'] || chartable['w'] || chartable['M'] || chartable['m'])) {
             addMordent(object, token);
+            mordentsAdded = true;
         }
         if (chartable['s'] || chartable['S'] || chartable['$']) {
             addTurn(token, subtoks.at(t), subtoks.size() > 1 ? t : -1);
@@ -29339,6 +29342,29 @@ void HumdrumInput::addMordent(Object *linked, hum::HTp token)
     hum::HumRegex hre;
     std::string query = "(";
     query += "[wWmM]+";
+    // An optional hook signifier follows the letters, before any placement:
+    // MMV> is a long mordent hooked from below, placed above the staff.
+    std::string hooks;
+    const std::string &lowerPrefix = m_signifiers.mordentLowerPrefix;
+    const std::string &upperPrefix = m_signifiers.mordentUpperPrefix;
+    // The longer signifier goes first so that it wins when one starts the other.
+    const bool upperFirst = upperPrefix.size() > lowerPrefix.size();
+    for (const std::string *hook : { upperFirst ? &upperPrefix : &lowerPrefix, upperFirst ? &lowerPrefix : &upperPrefix }) {
+        if (hook->empty()) continue;
+        if (!hooks.empty()) hooks += "|";
+        for (char c : *hook) {
+            if (std::isalnum(static_cast<unsigned char>(c))) {
+                hooks += c;
+            }
+            else {
+                hooks += "\\";
+                hooks += c;
+            }
+        }
+    }
+    if (!hooks.empty()) {
+        query += "(?:" + hooks + ")?";
+    }
     query += "[y";
     if (!m_signifiers.above.empty()) {
         query += m_signifiers.above;
@@ -29505,6 +29531,29 @@ void HumdrumInput::addMordent(Object *linked, hum::HTp token)
 
         if (hre.search(mstring.at(i), "MM|WW", "i")) {
             mordent->SetLong(BOOLEAN_true);
+            // A hook draws Bach's doppelt-cadence signs; the letters still say
+            // whether the sign carries the vertical stroke (W) or not (M). Only two
+            // identical letters take a hook: MMV, not MmV or MMMV.
+            const char *hooked = NULL;
+            const std::string &letters = mstring.at(i);
+            const size_t hookAt = letters.find_first_not_of("wWmM");
+            auto hookedBy = [&](const std::string &prefix) {
+                return !prefix.empty() && letters.compare(hookAt, prefix.size(), prefix) == 0;
+            };
+            if ((hookAt == 2) && (letters[0] == letters[1])) {
+                const bool lowerHook = hookedBy(lowerPrefix);
+                const bool upperHook = hookedBy(upperPrefix);
+                if (lowerHook && (!upperHook || lowerPrefix.size() >= upperPrefix.size())) {
+                    hooked = lowerQ ? "ornamentPrecompSlideTrillBach" : "ornamentPrecompSlideTrillDAnglebert";
+                }
+                else if (upperHook) {
+                    hooked = lowerQ ? "ornamentPrecompInvertedMordentUpperPrefix" : "ornamentPrecompMordentUpperPrefix";
+                }
+            }
+            if (hooked) {
+                mordent->SetGlyphAuth("smufl");
+                mordent->SetGlyphName(hooked);
+            }
         }
 
         // Set an explicit visual accidental for the mordent.
@@ -29616,26 +29665,6 @@ void HumdrumInput::addTrill(Object *linked, hum::HTp token)
     // trill->SetTstamp(tstamp.getFloat());
 
     setLocationId(trill, token, subtok);
-
-    if (!m_signifiers.trillFromBelow.empty()) {
-        const std::string &fromBelow = m_signifiers.trillFromBelow;
-        auto marksFromBelow
-            = [&](size_t last) { return token->compare(last + 1, fromBelow.size(), fromBelow) == 0; };
-        // A chord gets a single trill, so any of its notes may mark it as starting from below.
-        bool chordFromBelow = false;
-        for (size_t i = 0; !chordFromBelow && i < token->size(); ++i) {
-            if ((token->at(i) != 't') && (token->at(i) != 'T')) continue;
-            if ((i + 1 < token->size()) && ((token->at(i + 1) == 't') || (token->at(i + 1) == 'T'))) ++i;
-            chordFromBelow = marksFromBelow(i);
-        }
-        if (chordFromBelow) {
-            trill->SetGlyphAuth("smufl");
-            trill->SetGlyphName("ornamentPrecompSlideTrillDAnglebert");
-        }
-        if (marksFromBelow(tpos)) {
-            tpos += fromBelow.size();
-        }
-    }
 
     if (!m_signifiers.above.empty()) {
         if (tpos < token->size() - 1) {
@@ -31775,7 +31804,8 @@ void HumdrumInput::setSlurLocationId(
 
 void HumdrumInput::parseSignifiers(hum::HumdrumFile &infile)
 {
-    m_signifiers.trillFromBelow.clear();
+    m_signifiers.mordentLowerPrefix.clear();
+    m_signifiers.mordentUpperPrefix.clear();
     hum::HumRegex hre;
     std::vector<hum::HumdrumLine *> refs = infile.getReferenceRecords();
     for (int i = 0; i < (int)refs.size(); ++i) {
@@ -31964,9 +31994,17 @@ void HumdrumInput::parseSignifiers(hum::HumdrumFile &infile)
             continue;
         }
 
-        // A trill from below describes the ornament glyph, independent of placement.
-        if (value.find("trill from below", equals) != std::string::npos) {
-            m_signifiers.trillFromBelow = signifier;
+        // Hooks at the start of a long mordent (Bach's doppelt-cadence signs). These
+        // describe the ornament glyph, so the definitions avoid "above" and "below",
+        // which mark placement signifiers:
+        // !!!RDF**kern: V = ornament lower prefix
+        // !!!RDF**kern: l = ornament upper prefix
+        if (value.find("ornament lower prefix", equals) != std::string::npos) {
+            m_signifiers.mordentLowerPrefix = signifier;
+            continue;
+        }
+        if (value.find("ornament upper prefix", equals) != std::string::npos) {
+            m_signifiers.mordentUpperPrefix = signifier;
             continue;
         }
 

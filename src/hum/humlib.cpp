@@ -19710,7 +19710,7 @@ bool HumSignifier::parseSignifier(const string& rdfline) {
 
 	// identify signifier category
 
-	if (m_exinterp == "**kern" && m_definition.find("trill from below") == std::string::npos) {
+	if (m_exinterp == "**kern") {
 		if (m_definition.find("link") != std::string::npos) {
 			m_sigtype = signifier_type::signifier_link;
 		} else if (m_definition.find("above") != std::string::npos) {

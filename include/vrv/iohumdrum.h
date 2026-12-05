@@ -430,7 +430,10 @@ public:
     std::string verticalStroke; // For horizontal stroke ornament
     std::string lhpizz; // For left-hand pizzicato
     std::string tremolo; // For unmeasured tremolo slashes
-    std::string trillFromBelow; // For trills with a slide from below
+
+    // Ornament signifiers
+    std::string mordentLowerPrefix; // For a long mordent hooked from below (MMV, WWV)
+    std::string mordentUpperPrefix; // For a long mordent hooked from above (MMl, WWl)
 };
 
 #endif /* NO_HUMDRUM_SUPPORT */

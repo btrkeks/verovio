@@ -1,0 +1,36 @@
+!!!OTL: Long mordents with Bach's hooks
+!! Bar 1: the two plain long mordents (MM, WW).
+!! Bar 2: hooked from below (MMV, WWV); bar 3: hooked from above (MMl, WWl).
+!! Bar 4: semitone letters with explicit placement (mmV<, wwl>).
+!! Bar 5: hooks inside chords, on one note and on both.
+!! Bar 6: hooks in a second layer.
+**kern	**kern
+*clefF4	*clefG2
+*k[]	*k[]
+*M4/4	*M4/4
+=1	=1
+1C	2cMM
+.	2cWW
+=2	=2
+1D	2dMMV
+.	2dWWV
+=3	=3
+1E	2eMMl
+.	2eWWl
+=4	=4
+1F	2fmmV<
+.	2fwwl>
+=5	=5
+1G	2c 2eMMV
+.	2cWWl 2gMMV
+=6	=6
+*	*^
+1A	2ccMMl	2aWWV
+.	2bbWW	2fmmV
+*	*v	*v
+==	==
+*-	*-
+!!!RDF**kern: > = above
+!!!RDF**kern: < = below
+!!!RDF**kern: V = ornament lower prefix
+!!!RDF**kern: l = ornament upper prefix

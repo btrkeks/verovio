@@ -1197,7 +1197,6 @@ void View::DrawTrillExtension(
     this->CalcOffsetY(dc, y);
 
     // Adjust the x1 for the tr symbol
-    int extraStartOffset = 0;
     if (trill->GetLstartsym() == LINESTARTENDSYMBOL_none) {
         x1 -= trill->GetStart()->GetDrawingRadius(m_doc);
         y += m_doc->GetDrawingUnit(staff->m_drawingStaffSize) / 2;
@@ -1205,14 +1204,7 @@ void View::DrawTrillExtension(
     else if ((spanningType == SPANNING_START) || (spanningType == SPANNING_START_END)) {
         int offsetFactor = 2;
         if (trill->GetStart()->Is(TIMESTAMP_ATTR)) offsetFactor = 1;
-        const int trillWidth = m_doc->GetGlyphWidth(SMUFL_E566_ornamentTrill, staff->m_drawingStaffSize, false);
-        x1 += trillWidth / offsetFactor;
-
-        const char32_t glyph = trill->GetTrillGlyph();
-        if (glyph == SMUFL_E5B5_ornamentPrecompSlideTrillDAnglebert) {
-            const int slideWidth = m_doc->GetGlyphAdvX(glyph, staff->m_drawingStaffSize, false);
-            extraStartOffset = (slideWidth - trillWidth) / offsetFactor;
-        }
+        x1 += m_doc->GetGlyphWidth(SMUFL_E566_ornamentTrill, staff->m_drawingStaffSize, false) / offsetFactor;
     }
 
     // Adjust the x2 for endid
@@ -1222,11 +1214,6 @@ void View::DrawTrillExtension(
     x2 -= m_doc->GetDrawingDoubleUnit(staff->m_drawingStaffSize);
 
     int length = x2 - x1;
-    if (extraStartOffset != 0 && length > 0) {
-        x1 += extraStartOffset;
-        // Keep the final zigzag segment even when the wider glyph uses all the available space.
-        length = std::max(1, length - extraStartOffset);
-    }
     Point orig(x1, y);
 
     /************** draw it **************/

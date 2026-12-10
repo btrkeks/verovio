@@ -5387,6 +5387,8 @@ void HumdrumInput::prepareTimeSigDur(int &top, int &bot)
     }
 
     hum::HumNum curdur = -1;
+    bool atMeasureStart = true;
+    bool hasTimeSig = false;
     int bot2;
     int line;
 
@@ -5395,14 +5397,23 @@ void HumdrumInput::prepareTimeSigDur(int &top, int &bot)
         line = kernspine->getLineIndex();
         if (!kernspine->isInterpretation()) {
             sigdurs[line] = curdur;
+            if (kernspine->isData()) {
+                atMeasureStart = false;
+                hasTimeSig = false;
+            }
+            else if (kernspine->isBarline()) {
+                atMeasureStart = true;
+            }
             kernspine = kernspine->getNextToken();
             continue;
         }
 
         if (sscanf(kernspine->c_str(), "*M%d/%d%%%d", &top, &bot, &bot2) == 3) {
+            hasTimeSig = true;
             // deal with triplet-whole note beats later
         }
         else if (sscanf(kernspine->c_str(), "*M%d/%d", &top, &bot) == 2) {
+            hasTimeSig = true;
             curdur = top;
             if (bot == 0) { // breve
                 curdur *= 2;
@@ -5411,6 +5422,10 @@ void HumdrumInput::prepareTimeSigDur(int &top, int &bot)
                 curdur /= bot;
             }
             curdur *= 4; // convert to quarter note units;
+        }
+        else if (atMeasureStart && !hasTimeSig && !kernspine->isMensLike()
+            && ((*kernspine == "*met(c)") || (*kernspine == "*met(c|)"))) {
+            curdur = 4;
         }
         sigdurs[line] = curdur;
         kernspine = kernspine->getNextToken();
@@ -7953,11 +7968,16 @@ void HumdrumInput::fillStaffInfo(hum::HTp staffstart, int staffnumber, int staff
     }
 
     if (primarymensuration.empty()) {
-        if (timesig.size() > 0) {
-            setTimeSig(m_staffdef.back(), timesig, metersig, staffstart, timetok, metertok);
+        if (!m_mens && timesig.empty() && (metersig == "c" || metersig == "c|")) {
+            this->setTimeSig(m_staffdef.back(), NULL, metertok, staffindex);
         }
-        if (!m_mens && (metersig.size() > 0)) {
-            setMeterSymbol(m_staffdef.back(), metersig, staffindex, staffstart, metertok);
+        else {
+            if (timesig.size() > 0) {
+                setTimeSig(m_staffdef.back(), timesig, metersig, staffstart, timetok, metertok);
+            }
+            if (!m_mens && (metersig.size() > 0)) {
+                setMeterSymbol(m_staffdef.back(), metersig, staffindex, staffstart, metertok);
+            }
         }
     }
     else {
@@ -9132,11 +9152,6 @@ void HumdrumInput::setTimeSig(StaffDef *part, const std::string &timesig, const 
 template <class ELEMENT>
 void HumdrumInput::setTimeSig(ELEMENT element, hum::HTp timesigtok, hum::HTp metersigtok, int staffindex)
 {
-    if (!timesigtok) {
-        // Not allowing meter signatures without a time signature.
-        return;
-    }
-
     std::smatch matches;
     std::string metersig;
     if (metersigtok && regex_search(*metersigtok, matches, regex("met\\((.*)\\)"))) {
@@ -9145,7 +9160,20 @@ void HumdrumInput::setTimeSig(ELEMENT element, hum::HTp timesigtok, hum::HTp met
 
     int count = -1;
     int unit = -1;
-    if (timesigtok && regex_search(*timesigtok, matches, regex("^\\*M(\\d+)/(\\d+)%(\\d+)"))) {
+    if (!timesigtok) {
+        if (!metersigtok || metersigtok->isMensLike() || ((metersig != "c") && (metersig != "c|"))) {
+            return;
+        }
+        count = (metersig == "c") ? 4 : 2;
+        unit = count;
+        MeterSig *vrvmetersig = this->getMeterSig(element);
+        vrvmetersig->SetCount({ { count }, MeterCountSign::None });
+        vrvmetersig->SetUnit(unit);
+        this->setLocationId(vrvmetersig, metersigtok);
+        this->checkMeterSigParameters(vrvmetersig, metersigtok);
+        this->setMeterSymbol(element, metersig, staffindex, NULL, metersigtok);
+    }
+    else if (regex_search(*timesigtok, matches, regex("^\\*M(\\d+)/(\\d+)%(\\d+)"))) {
         count = stoi(matches[1]);
         // int top = stoi(matches[1]);
         int bot = stoi(matches[2]);
@@ -9158,7 +9186,7 @@ void HumdrumInput::setTimeSig(ELEMENT element, hum::HTp timesigtok, hum::HTp met
             checkMeterSigParameters(vrvmetersig, timesigtok);
         }
     }
-    else if (timesigtok && regex_search(*timesigtok, matches, regex("^\\*M(\\d+)/(\\d+)"))) {
+    else if (regex_search(*timesigtok, matches, regex("^\\*M(\\d+)/(\\d+)"))) {
         count = stoi(matches[1]);
         unit = stoi(matches[2]);
         if (unit == 0) {
@@ -22026,7 +22054,7 @@ template <class ELEMENT> Mensur *HumdrumInput::getMensur(ELEMENT element, hum::H
 //    which the change occurs. Presuming all staves have same changes for now.
 //
 
-void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
+void HumdrumInput::addSystemClefKeyTimeChange(int contextStartLine, int startline, int endline)
 {
     std::vector<humaux::StaffStateVariables> &ss = m_staffstates;
     hum::HumdrumFile &infile = m_infiles[0];
@@ -22034,6 +22062,7 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
 
     // Keep track of any key and time signature changes for each staff:
     std::vector<hum::HTp> cleftok(ss.size(), NULL);
+    std::vector<hum::HTp> previousClef(ss.size(), NULL);
     std::vector<hum::HTp> keytok(ss.size(), NULL);
     std::vector<hum::HTp> keysigtok(ss.size(), NULL);
     std::vector<hum::HTp> timesigtok(ss.size(), NULL);
@@ -22047,11 +22076,31 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
     bool hasKeySig = false;
     bool hasTranspose = false;
 
-    const int firstDataLine = firstGlobalDataLine(startline, endline);
-    for (int i = startline; i < firstDataLine; ++i) {
+    // Repeat starts after a skipped empty measure may be encoded only on the opening barline.
+    const hum::HTp openingBar = infile.token(startline, 0);
+    const bool repeatStart = (m_measure->GetLeft() == BARRENDITION_rptstart)
+        || (m_measure->GetLeft() == BARRENDITION_rptboth)
+        || (openingBar->isBarline()
+            && ((openingBar->find("|:") != std::string::npos) || (openingBar->find("!:") != std::string::npos)));
+    bool systemStart = false;
+    if (repeatStart) {
+        // A break can precede the section or ending that contains the measure.
+        for (const Object *child = m_measure; child->GetParent(); child = child->GetParent()) {
+            const Object *previous = child->GetParent()->GetPrevious(child);
+            if (previous) {
+                systemStart = previous->Is(SB) || previous->Is(PB);
+                break;
+            }
+        }
+    }
+
+    bool hasSignatureBeforeClef = false;
+    const int firstDataLine = this->firstGlobalDataLine(startline, endline);
+    for (int i = contextStartLine; i < firstDataLine; ++i) {
         if (!infile[i].isInterpretation()) {
             continue;
         }
+        bool signatureOnLine = false;
         for (int j = 0; j < infile[i].getFieldCount(); ++j) {
             hum::HTp token = infile.token(i, j);
             int track = token->getTrack();
@@ -22065,16 +22114,31 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
                 timesigtok.at(staffindex) = token;
                 empty = false;
                 hasTimeSig = true;
+                signatureOnLine = true;
             }
             else if (hre.search(token, "^\\*k\\[.*\\]")) {
                 keysigtok.at(staffindex) = token;
                 empty = false;
                 hasKeySig = true;
+                signatureOnLine = true;
             }
             else if (token->isClef()) {
-                cleftok.at(staffindex) = token;
-                empty = false;
-                hasClef = true;
+                hum::HTp previous = previousClef.at(staffindex);
+                if (previous && ((previous->getLineIndex() == i) || (*previous == *token))) {
+                    continue;
+                }
+                previousClef.at(staffindex) = token;
+                // Keep a clef inside the repeat unless it belongs to the system prefix.
+                const bool insideRepeat = repeatStart && (i > startline) && (!systemStart || hasSignatureBeforeClef);
+                if (!token->isMensLike() && (cleftok.at(staffindex) || insideRepeat)) {
+                    token->setValue("auto", "clefChange", 1);
+                    this->markOtherClefsAsChange(token);
+                }
+                else {
+                    cleftok.at(staffindex) = token;
+                    empty = false;
+                    hasClef = true;
+                }
             }
             else if (hre.search(token, "^\\*ITrd([-+\\d]+)c([-+\\d]+)")) {
                 // update the transposition for notes folling this
@@ -22085,17 +22149,20 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
                 empty = false;
             }
 
-            // Meter signature will only be used if immediately following
-            // a time signature, so do not set to nonempty by itself.
-            if (timesigtok.at(staffindex) && hre.search(token, "^\\*met\\(.*\\)")) {
+            const bool standaloneMeter = !token->isMensLike() && ((*token == "*met(c)") || (*token == "*met(c|)"));
+            if (standaloneMeter || (timesigtok.at(staffindex) && hre.search(token, "^\\*met\\(.*\\)"))) {
                 metersigtok.at(staffindex) = token;
                 hasMeterSig = true;
+                empty = false;
             }
+        }
+        if (signatureOnLine) {
+            hasSignatureBeforeClef = true;
         }
     }
 
     if (empty) {
-        // No transposition, key or time signature changes.
+        // No changes to put in the score definition.
         return;
     }
 
@@ -22236,9 +22303,6 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
     if (allSameKeySig && hasTranspose && !allSameTranspose) {
         allSameKeySig = false;
     }
-    if (allSameTimeSig && hasMeterSig && !allSameMeterSig) {
-        allSameTimeSig = false;
-    }
     if (hasTranspose) {
         // Transposition information cannot be attached to scoreDef, so force onto staffDef:
         allSameTranspose = false;
@@ -22247,7 +22311,7 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
 
     bool setAllClef = false;
     bool setAllKeySig = false;
-    bool setAllTimeSig = false;
+    const bool setAllMeterSig = hasMeterSig && allSameMeterSig && (!hasTimeSig || allSameTimeSig);
 
     // First insert changes that affect all staves first.
     if (hasKeySig && allSameKeySig) {
@@ -22260,12 +22324,7 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
         // not implemented yet
     }
 
-    if (hasTimeSig && allSameTimeSig) {
-        // Disable system-level time signatures for now.
-        // setTimeSig(scoreDef, timesigtok[0], metersigtok[0], -1);
-        // setAllTimeSig = true;
-    }
-    if (hasMeterSig && allSameMeterSig) {
+    if (setAllMeterSig) {
         setTimeSig(scoreDef, timesigtok[0], metersigtok[0], -1);
     }
 
@@ -22289,9 +22348,9 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
             }
         }
     }
-    if ((!setAllTimeSig) && (!allSameMeterSig)) {
+    if (!setAllMeterSig) {
         for (int i = 0; i < (int)timesigtok.size(); ++i) {
-            if (timesigtok[i] != NULL) {
+            if (timesigtok[i] || metersigtok[i]) {
                 need = true;
                 needStaffDef.at(i) = true;
             }
@@ -22348,10 +22407,10 @@ void HumdrumInput::addSystemClefKeyTimeChange(int startline, int endline)
         }
     }
 
-    if (!setAllTimeSig) {
+    if (!setAllMeterSig) {
         // add individual time signatures to each staff as needed
         for (int i = 0; i < (int)timesigtok.size(); ++i) {
-            if (timesigtok[i] == NULL) {
+            if (!timesigtok[i] && !metersigtok[i]) {
                 continue;
             }
             if (staves[i] == NULL) {
@@ -30479,6 +30538,11 @@ void HumdrumInput::setupSystemMeasure(int startline, int endline)
         }
     }
 
+    if (m_leftbarstyle != BARRENDITION_NONE) {
+        m_measure->SetLeft(m_leftbarstyle);
+        m_leftbarstyle = BARRENDITION_NONE;
+    }
+
     if (!m_mens && (infile[startline].getDurationFromStart() > 0)) {
         int contextStartLine = startline;
         for (int i = startline - 1; i >= 0; --i) {
@@ -30489,18 +30553,11 @@ void HumdrumInput::setupSystemMeasure(int startline, int endline)
                 contextStartLine = i;
             }
         }
-        addSystemClefKeyTimeChange(contextStartLine, endline);
+        this->addSystemClefKeyTimeChange(contextStartLine, startline, endline);
     }
 
     m_endingnum = endnum;
     m_measures.push_back(m_measure);
-
-    if (m_leftbarstyle != BARRENDITION_NONE) {
-        if (m_measure) {
-            m_measure->SetLeft(m_leftbarstyle);
-        }
-        m_leftbarstyle = BARRENDITION_NONE;
-    }
 
     if (m_measure) {
         setLocationId(m_measure, startline, -1, -1);

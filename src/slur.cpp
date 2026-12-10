@@ -125,9 +125,8 @@ bool Slur::HasInnerSlur(const Slur *innerSlur) const
     const LayerElement *innerEnd = innerSlur->GetEnd();
     if (!innerStart || !innerEnd) return false;
 
-    std::set<int> admissibleLayers = { std::abs(start->GetAlignmentLayerN()), std::abs(end->GetAlignmentLayerN()) };
-    std::set<int> innerLayers
-        = { std::abs(innerStart->GetAlignmentLayerN()), std::abs(innerEnd->GetAlignmentLayerN()) };
+    std::set<int> admissibleLayers = { start->GetLayerNOnAlignmentStaff(), end->GetLayerNOnAlignmentStaff() };
+    std::set<int> innerLayers = { innerStart->GetLayerNOnAlignmentStaff(), innerEnd->GetLayerNOnAlignmentStaff() };
     if (!std::includes(admissibleLayers.begin(), admissibleLayers.end(), innerLayers.begin(), innerLayers.end())) {
         return false;
     }

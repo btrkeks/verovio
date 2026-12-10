@@ -12,6 +12,8 @@
 
 namespace vrv {
 
+class Dots;
+
 //----------------------------------------------------------------------------
 // AdjustDotsFunctor
 //----------------------------------------------------------------------------
@@ -47,7 +49,8 @@ public:
 protected:
     //
 private:
-    //
+    void AdjustCrossStaffDots(const Alignment *alignment, Dots *dots) const;
+
 public:
     //
 private:

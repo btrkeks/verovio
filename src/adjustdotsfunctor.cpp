@@ -11,6 +11,7 @@
 
 #include "doc.h"
 #include "elementpart.h"
+#include "note.h"
 #include "staff.h"
 #include "system.h"
 
@@ -75,10 +76,48 @@ FunctorCode AdjustDotsFunctor::VisitAlignmentEnd(Alignment *alignment)
         }
     }
 
+    for (Dots *dots : m_dots) {
+        this->AdjustCrossStaffDots(alignment, dots);
+    }
+
     m_elements.clear();
     m_dots.clear();
 
     return FUNCTOR_CONTINUE;
+}
+
+void AdjustDotsFunctor::AdjustCrossStaffDots(const Alignment *alignment, Dots *dots) const
+{
+    const Staff *alignmentStaff = dots->GetAncestorStaff(RESOLVE_CROSS_STAFF);
+    const Object *sourceLayer = dots->GetFirstAncestor(LAYER);
+    int shift = 0;
+    for (const MapOfDotLocs::value_type &entry : dots->GetMapOfDotLocs()) {
+        const Staff *staff = entry.first;
+        const std::set<int> &locations = entry.second;
+        // Split chords register their dot group on the chord's staff, even when some dots draw on another staff.
+        if (!staff || (staff == alignmentStaff)) continue;
+        AttNIntegerComparison matchStaff(ALIGNMENT_REFERENCE, staff->GetN());
+        const Object *reference = alignment->FindDescendantByComparison(&matchStaff, 1);
+        if (!reference) continue;
+
+        const int margin = m_doc->GetDrawingUnit(staff->m_drawingStaffSize) / 3;
+        for (const Object *object : reference->GetChildren()) {
+            if (!object->Is(NOTE)) continue;
+            const Note *note = vrv_cast<const Note *>(object);
+            if ((note->GetAlignmentLayerN() >= 0) || (note->GetFirstAncestor(LAYER) == sourceLayer)) continue;
+            if (!dots->HorizontalSelfOverlap(note, margin)) continue;
+
+            const int loc = note->GetDrawingLoc();
+            if (locations.contains(loc) || locations.contains(loc - 1) || locations.contains(loc + 1)) {
+                shift = std::max(shift, note->GetSelfRight() + margin - dots->GetSelfLeft());
+            }
+        }
+    }
+
+    if (shift > 0) {
+        dots->SetDrawingXRel(dots->GetDrawingXRel() + shift);
+        dots->IsAdjusted(true);
+    }
 }
 
 FunctorCode AdjustDotsFunctor::VisitLayerElement(LayerElement *layerElement)

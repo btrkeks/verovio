@@ -8,6 +8,10 @@
 #ifndef __VRV_HORIZONTAL_ALIGNER_H__
 #define __VRV_HORIZONTAL_ALIGNER_H__
 
+#include <map>
+
+//----------------------------------------------------------------------------
+
 #include "atts_shared.h"
 #include "fraction.h"
 #include "object.h"
@@ -19,6 +23,7 @@ class Accid;
 class AlignmentReference;
 class FloatingObject;
 class GraceAligner;
+class Layer;
 class LedgerLine;
 class MeasureAligner;
 class Note;
@@ -455,6 +460,11 @@ public:
     Alignment *GetAlignmentAtTime(const Fraction &time, AlignmentType type);
 
     /**
+     * Get a negative alignment layer ID for a source layer in this measure.
+     */
+    int GetCrossStaffLayerN(const Layer *sourceLayer);
+
+    /**
      * Keep the maximum time of the measure.
      * This corresponds to the whole duration of the measure and
      * should be the same for all staves/layers.
@@ -565,6 +575,8 @@ private:
      * This depends on the meter signature in the preceeding scoreDef
      */
     Fraction m_initialTstampDur;
+
+    std::map<const Layer *, int> m_crossStaffLayers;
 };
 
 //----------------------------------------------------------------------------

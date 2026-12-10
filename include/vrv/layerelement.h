@@ -154,7 +154,7 @@ public:
     ///@}
 
     /**
-     * @name Get and set the layerN drawing value
+     * @name Get and set the alignment layer ID. Cross-staff IDs are negative and scoped to the measure.
      */
     ///@{
     int GetAlignmentLayerN() const { return m_alignmentLayerN; }
@@ -162,7 +162,12 @@ public:
     ///@}
 
     /**
-     * @return (cross) layer number, parent layer number for cross staff elements
+     * Return the layer number on the staff used for alignment, including the target layer for cross-staff elements.
+     */
+    int GetLayerNOnAlignmentStaff() const;
+
+    /**
+     * Return the source layer number for cross-staff elements and the alignment layer number otherwise.
      */
     int GetOriginalLayerN() const;
 

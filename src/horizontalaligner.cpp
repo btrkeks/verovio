@@ -133,6 +133,7 @@ void MeasureAligner::Reset()
 {
     HorizontalAligner::Reset();
     m_nonJustifiableLeftMargin = 0;
+    m_crossStaffLayers.clear();
     m_leftAlignment = new Alignment(-1, ALIGNMENT_MEASURE_START);
     this->AddAlignment(m_leftAlignment);
     m_leftBarLineAlignment = new Alignment(-1, ALIGNMENT_MEASURE_LEFT_BARLINE);
@@ -173,6 +174,12 @@ Alignment *MeasureAligner::GetAlignmentAtTime(const Fraction &time, AlignmentTyp
     Alignment *newAlignment = new Alignment(time, type);
     this->AddAlignment(newAlignment, idx);
     return newAlignment;
+}
+
+int MeasureAligner::GetCrossStaffLayerN(const Layer *sourceLayer)
+{
+    const int nextLayerN = -static_cast<int>(m_crossStaffLayers.size()) - 1;
+    return m_crossStaffLayers.try_emplace(sourceLayer, nextLayerN).first->second;
 }
 
 void MeasureAligner::SetMaxTime(const Fraction &time)
@@ -626,26 +633,26 @@ bool Alignment::AddLayerElementRef(LayerElement *element)
     if (element->Is(TIMESTAMP_ATTR))
         staffN = TSTAMP_REFERENCES;
     else {
-        Layer *layerRef = NULL;
-        Staff *staffRef = element->GetCrossStaff(layerRef);
-        // We have a cross-staff situation
-        // For grace notes, we want to keep the original staffN because they need to be aligned together
-        if (staffRef && !element->IsGraceNote()) {
-            assert(layerRef);
-            // We set cross-staff layers to the negative value in the alignment references in order to distinct them
-            layerN = -layerRef->GetN();
-            staffN = staffRef->GetN();
+        const Layer *sourceLayer = vrv_cast<const Layer *>(element->GetFirstAncestor(LAYER));
+        const Layer *targetLayer = NULL;
+        const Staff *targetStaff = std::as_const(*element).GetCrossStaff(targetLayer);
+        // Grace notes keep their source staff so they can be aligned together.
+        if (targetStaff && !element->IsGraceNote()) {
+            Measure *measure = vrv_cast<Measure *>(element->GetFirstAncestor(MEASURE));
+            assert(sourceLayer && measure);
+            // Multiple source voices can draw against the same target layer.
+            layerN = measure->m_measureAligner.GetCrossStaffLayerN(sourceLayer);
+            staffN = targetStaff->GetN();
         }
-        // Non cross staff normal case
         else {
-            layerRef = vrv_cast<Layer *>(element->GetFirstAncestor(LAYER));
-            if (layerRef) staffRef = vrv_cast<Staff *>(layerRef->GetFirstAncestor(STAFF));
-            if (staffRef && layerRef) {
-                layerN = layerRef->GetN();
-                staffN = staffRef->GetN();
+            const Staff *sourceStaff
+                = sourceLayer ? vrv_cast<const Staff *>(sourceLayer->GetFirstAncestor(STAFF)) : NULL;
+            if (sourceStaff) {
+                layerN = sourceLayer->GetN();
+                staffN = sourceStaff->GetN();
             }
-            // staffN and layerN remain unused for barLine attributes and timestamps
             else {
+                // staffN and layerN remain unused for barLine attributes and timestamps
                 assert(element->IsAnyOf(std::array{ BARLINE, TIMESTAMP_ATTR }));
             }
         }

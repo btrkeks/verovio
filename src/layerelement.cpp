@@ -252,6 +252,17 @@ const Beam *LayerElement::GetAncestorBeam() const
     return NULL;
 }
 
+int LayerElement::GetLayerNOnAlignmentStaff() const
+{
+    if ((m_alignmentLayerN < 0) && (m_alignmentLayerN != VRV_UNSET)) {
+        const Layer *layer = NULL;
+        this->GetCrossStaff(layer);
+        assert(layer);
+        return layer->GetN();
+    }
+    return std::abs(m_alignmentLayerN);
+}
+
 int LayerElement::GetOriginalLayerN() const
 {
     int layerN = this->GetAlignmentLayerN();
@@ -924,12 +935,12 @@ MapOfDotLocs LayerElement::CalcOptimalDotLocations()
         // Find the first note on the other layer, but in the same staff
         Alignment *alignment = this->GetAlignment();
         const Staff *currentStaff = this->GetAncestorStaff(RESOLVE_CROSS_STAFF);
-        const int currentLayerN = abs(this->GetAlignmentLayerN());
+        const int currentLayerN = this->GetLayerNOnAlignmentStaff();
         ListOfObjects notes = alignment->FindAllDescendantsByType(NOTE, false);
         auto noteIt = std::find_if(notes.cbegin(), notes.cend(), [currentLayerN, currentStaff](Object *obj) {
             const Note *otherNote = vrv_cast<Note *>(obj);
             const Staff *otherStaff = otherNote->GetAncestorStaff(RESOLVE_CROSS_STAFF);
-            const int otherLayerN = abs(otherNote->GetAlignmentLayerN());
+            const int otherLayerN = otherNote->GetLayerNOnAlignmentStaff();
             return ((currentLayerN != otherLayerN) && (currentStaff == otherStaff));
         });
 
@@ -940,7 +951,7 @@ MapOfDotLocs LayerElement::CalcOptimalDotLocations()
                 other = chord;
             }
             assert(other);
-            const int otherLayerN = abs(other->GetAlignmentLayerN());
+            const int otherLayerN = other->GetLayerNOnAlignmentStaff();
 
             // Calculate the primary/secondary dot locations
             const MapOfDotLocs otherDotLocs1 = other->CalcDotLocations(layerCount, true);
@@ -1065,8 +1076,15 @@ FunctorCode LayerElement::AcceptEnd(ConstFunctor &functor) const
 int LayerElement::AdjustOverlappingLayers(const Doc *doc, const std::vector<LayerElement *> &otherElements,
     bool areDotsAdjusted, bool &isUnison, bool &stemSameas)
 {
-    if (this->Is(NOTE) && this->GetParent()->Is(CHORD))
-        return 0;
+    LayerElement *elementToShift = this;
+    Note *note = this->Is(NOTE) ? vrv_cast<Note *>(this) : NULL;
+    if (note) {
+        if (Chord *chord = note->IsChordTone()) {
+            // A split chord is only visited as a chord on its own alignment staff.
+            if (note->GetAncestorStaff(RESOLVE_CROSS_STAFF) == chord->GetAncestorStaff(RESOLVE_CROSS_STAFF)) return 0;
+            elementToShift = chord;
+        }
+    }
     else if (this->Is(STEM) && isUnison) {
         isUnison = false;
         return 0;
@@ -1077,11 +1095,9 @@ int LayerElement::AdjustOverlappingLayers(const Doc *doc, const std::vector<Laye
     }
 
     auto [margin, isInUnison] = CalcElementHorizontalOverlap(doc, otherElements, areDotsAdjusted, false);
-    if (this->Is(NOTE)) {
+    if (note) {
         isUnison = isInUnison;
         if (isUnison) return 0;
-        Note *note = vrv_cast<Note *>(this);
-        assert(note);
         stemSameas = note->HasStemSameasNote();
         if (stemSameas) return 0;
     }
@@ -1093,7 +1109,7 @@ int LayerElement::AdjustOverlappingLayers(const Doc *doc, const std::vector<Laye
         parent->SetDrawingXRel(parent->GetDrawingXRel() + margin);
     }
     else {
-        this->SetDrawingXRel(this->GetDrawingXRel() + margin);
+        elementToShift->SetDrawingXRel(elementToShift->GetDrawingXRel() + margin);
     }
     return margin;
 }

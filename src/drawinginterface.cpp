@@ -14,6 +14,7 @@
 //----------------------------------------------------------------------------
 
 #include "chord.h"
+#include "ftrem.h"
 #include "layerelement.h"
 #include "note.h"
 #include "object.h"
@@ -157,10 +158,9 @@ void BeamDrawingInterface::InitCoords(const ListOfObjects &childList, Staff *sta
 
     // current point to the first Note in the laid out layer
     LayerElement *current = dynamic_cast<LayerElement *>(childList.front());
-    // Beam list should contain only DurationInterface objects
-    assert(current->GetDurationInterface());
 
-    data_DURATION lastDur = (current->GetDurationInterface())->GetActualDur();
+    const bool isTremolo = dynamic_cast<const FTrem *>(this) != NULL;
+    data_DURATION lastDur = DURATION_NONE;
 
     /******************************************************************/
     // Populate BeamElementCoord for each element in the beam
@@ -175,8 +175,15 @@ void BeamDrawingInterface::InitCoords(const ListOfObjects &childList, Staff *sta
     ListOfObjects::const_iterator iter = childList.begin();
     do {
         // Beam list should contain only DurationInterface objects
-        assert(current->GetDurationInterface());
-        const data_DURATION currentDur = (current->GetDurationInterface())->GetActualDur();
+        const DurationInterface *duration = current->GetDurationInterface();
+        assert(duration);
+        const bool isNoteOrChord = current->IsAnyOf(std::array{ CHORD, NOTE });
+        data_DURATION currentDur = duration->GetActualDur();
+        // An unbeamable visual duration can still take beams at its gestural duration.
+        if (!isTremolo && isNoteOrChord && (currentDur < DURATION_8)) {
+            const data_DURATION gesturalDur = duration->GetActualDurGes();
+            if (gesturalDur >= DURATION_8) currentDur = gesturalDur;
+        }
 
         if (current->Is(CHORD)) {
             m_beamHasChord = true;
@@ -211,7 +218,7 @@ void BeamDrawingInterface::InitCoords(const ListOfObjects &childList, Staff *sta
         }
 
         // Skip rests and tabGrp
-        if (current->IsAnyOf(std::array{ CHORD, NOTE })) {
+        if (isNoteOrChord) {
             // Look at the stemDir to see if we have multiple stem Dir
             if (!m_hasMultipleStemDir) {
                 // At this stage, BeamCoord::m_stem is not necessary set, so we need to look at the Note / Chord
@@ -230,13 +237,15 @@ void BeamDrawingInterface::InitCoords(const ListOfObjects &childList, Staff *sta
             }
         }
         // Skip rests
-        if (current->IsAnyOf(std::array{ CHORD, NOTE, TABGRP })) {
+        if (isNoteOrChord || current->Is(TABGRP)) {
             // keep the shortest dur in the beam
             m_shortestDur = std::max(currentDur, m_shortestDur);
         }
 
         // check if we have more than duration in the beam
-        if (!m_changingDur && currentDur != lastDur) m_changingDur = true;
+        if (!m_changingDur && (elementCount > 0) && (currentDur != lastDur)) {
+            m_changingDur = true;
+        }
         lastDur = currentDur;
 
         elementCount++;

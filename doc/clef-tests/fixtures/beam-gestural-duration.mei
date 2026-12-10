@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0">
+   <meiHead>
+      <fileDesc>
+         <titleStmt>
+            <title>Beam levels with visual duration overrides</title>
+         </titleStmt>
+         <pubStmt/>
+      </fileDesc>
+   </meiHead>
+   <music>
+      <body>
+         <mdiv>
+            <score>
+               <scoreDef meter.count="2" meter.unit="4">
+                  <staffGrp>
+                     <staffDef n="1" lines="5" clef.shape="G" clef.line="2"/>
+                  </staffGrp>
+               </scoreDef>
+               <section>
+                  <measure n="1">
+                     <staff n="1">
+                        <layer n="1">
+                           <beam xml:id="half-beam">
+                              <note xml:id="half-note" pname="g" oct="4" dur="2" dots="1" dur.ges="16" dots.ges="0" stem.dir="up"/>
+                              <note pname="b" oct="4" dur="16"/>
+                           </beam>
+                           <beam xml:id="quarter-beam">
+                              <note xml:id="quarter-note" pname="g" oct="4" dur="4" dur.ges="16" stem.dir="up"/>
+                              <note pname="b" oct="4" dur="16"/>
+                           </beam>
+                           <beam xml:id="chord-beam">
+                              <chord xml:id="half-chord" dur="2" dots="1" dur.ges="16" dots.ges="0" stem.dir="up">
+                                 <note pname="e" oct="4"/>
+                                 <note pname="g" oct="4"/>
+                              </chord>
+                              <note pname="b" oct="4" dur="16"/>
+                           </beam>
+                           <beam xml:id="eighth-beam" cue="true">
+                              <note pname="g" oct="4" dur="8" dur.ges="32" stem.dir="up"/>
+                              <note pname="b" oct="4" dur="8" dur.ges="32"/>
+                           </beam>
+                           <space dur="16"/>
+                        </layer>
+                     </staff>
+                  </measure>
+               </section>
+            </score>
+         </mdiv>
+      </body>
+   </music>
+</mei>

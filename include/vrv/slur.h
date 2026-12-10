@@ -157,8 +157,8 @@ public:
      * Calculate the staff where the slur's floating curve positioner lives
      */
     ///@{
-    Staff *CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax);
-    const Staff *CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax) const;
+    Staff *CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax, char spanningType);
+    const Staff *CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax, char spanningType) const;
     ///@}
 
     /**
@@ -193,8 +193,9 @@ private:
      * Helper for calculating spanned elements
      */
     ///@{
+    const Staff *GetBrokenCrossStaffSource(const Staff *staff, char spanningType) const;
     // Determine layer elements spanned by the slur
-    SpannedElements CollectSpannedElements(const Staff *staff, int xMin, int xMax) const;
+    SpannedElements CollectSpannedElements(const Staff *staff, int xMin, int xMax, char spanningType) const;
     // Filter and add layer elements spanned by the slur to the positioner
     void AddSpannedElements(
         FloatingCurvePositioner *curve, const SpannedElements &elements, Staff *staff, int xMin, int xMax);

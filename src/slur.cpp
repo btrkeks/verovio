@@ -196,11 +196,32 @@ void Slur::CalcSpannedElements(FloatingCurvePositioner *curve)
     const int x2 = points[3].x;
 
     // Collect, filter and store the spanned elements
-    const SpannedElements spannedElements = this->CollectSpannedElements(staff, x1, x2);
+    const SpannedElements spannedElements = this->CollectSpannedElements(staff, x1, x2, curve->GetSpanningType());
     this->AddSpannedElements(curve, spannedElements, staff, x1, x2);
 }
 
-SpannedElements Slur::CollectSpannedElements(const Staff *staff, int xMin, int xMax) const
+const Staff *Slur::GetBrokenCrossStaffSource(const Staff *staff, char spanningType) const
+{
+    if (spanningType == SPANNING_START_END) return NULL;
+    if (this->HasMixedCurveDir()) return NULL;
+
+    const Staff *startStaff = this->GetStart()->GetAncestorStaff(RESOLVE_CROSS_STAFF, false);
+    const Staff *endStaff = this->GetEnd()->GetAncestorStaff(RESOLVE_CROSS_STAFF, false);
+    if (!startStaff || !endStaff || (startStaff->GetN() == endStaff->GetN())) return NULL;
+
+    const Staff *startSource = this->GetStart()->GetAncestorStaff(ANCESTOR_ONLY, false);
+    const Staff *endSource = this->GetEnd()->GetAncestorStaff(ANCESTOR_ONLY, false);
+    if (spanningType == SPANNING_START) return startSource;
+    if (spanningType == SPANNING_END) return endSource;
+
+    // Through a system with no attached endpoint, follow the common source staff if there is one.
+    if (!startSource || !endSource || (startSource->GetN() != endSource->GetN())) return NULL;
+    const System *system = vrv_cast<const System *>(staff->GetFirstAncestor(SYSTEM));
+    const StaffAlignment *alignment = system->m_systemAligner.GetStaffAlignmentForStaffN(startSource->GetN());
+    return alignment ? alignment->GetStaff() : NULL;
+}
+
+SpannedElements Slur::CollectSpannedElements(const Staff *staff, int xMin, int xMax, char spanningType) const
 {
     // Decide whether we search the whole parent system or just one measure which is much faster
     const Object *container = this->IsSpanningMeasures() ? staff->GetFirstAncestor(SYSTEM) : this->GetStartMeasure();
@@ -210,11 +231,16 @@ SpannedElements Slur::CollectSpannedElements(const Staff *staff, int xMin, int x
     findSpannedLayerElements.SetClassIds({ ACCID, ARTIC, CHORD, CLEF, DOT, DOTS, FLAG, GLISS, NOTE, STEM,
         TUPLET_BRACKET, TUPLET_NUM }); // Ties should be handled separately
 
-    std::set<int> staffNumbers;
-    staffNumbers.emplace(staff->GetN());
+    std::set<int> staffNumbers = { staff->GetN() };
     const Staff *startStaff = this->GetStart()->GetAncestorStaff(RESOLVE_CROSS_STAFF, false);
     const Staff *endStaff = this->GetEnd()->GetAncestorStaff(RESOLVE_CROSS_STAFF, false);
-    if (startStaff && (startStaff != staff)) {
+    if (const Staff *source = this->GetBrokenCrossStaffSource(staff, spanningType)) {
+        // A remote endpoint's staff does not identify the voice on this system.
+        staffNumbers = { source->GetN() };
+        if (spanningType == SPANNING_START) staffNumbers.emplace(startStaff->GetN());
+        if (spanningType == SPANNING_END) staffNumbers.emplace(endStaff->GetN());
+    }
+    else if (startStaff && (startStaff != staff)) {
         staffNumbers.emplace(startStaff->GetN());
     }
     else if (endStaff && (endStaff != staff)) {
@@ -316,7 +342,17 @@ void Slur::AddSpannedElements(
 {
     Staff *startStaff = this->GetStart()->GetAncestorStaff(RESOLVE_CROSS_STAFF, false);
     Staff *endStaff = this->GetEnd()->GetAncestorStaff(RESOLVE_CROSS_STAFF, false);
-    if (startStaff && endStaff && (startStaff->GetN() != endStaff->GetN())) {
+    const char spanningType = curve->GetSpanningType();
+    const Staff *source = this->GetBrokenCrossStaffSource(staff, spanningType);
+    if (source) {
+        if (spanningType != SPANNING_START) startStaff = NULL;
+        if (spanningType != SPANNING_END) endStaff = NULL;
+        Staff *boundaryStaff = startStaff ? startStaff : endStaff;
+        if (boundaryStaff && (boundaryStaff->GetN() != source->GetN() || boundaryStaff->GetN() != staff->GetN())) {
+            curve->SetCrossStaff(boundaryStaff);
+        }
+    }
+    else if (startStaff && endStaff && (startStaff->GetN() != endStaff->GetN())) {
         curve->SetCrossStaff(endStaff);
     }
 
@@ -333,8 +369,12 @@ void Slur::AddSpannedElements(
             curve->AddSpannedElement(spannedElement);
         }
 
-        if (!curve->IsCrossStaff() && element->m_crossStaff) {
-            curve->SetCrossStaff(element->m_crossStaff);
+        if (!curve->IsCrossStaff()) {
+            if (source) {
+                Staff *elementStaff = const_cast<Staff *>(element->GetAncestorStaff(RESOLVE_CROSS_STAFF));
+                if (elementStaff->GetN() != staff->GetN()) curve->SetCrossStaff(elementStaff);
+            }
+            if (element->m_crossStaff) curve->SetCrossStaff(element->m_crossStaff);
         }
     }
 
@@ -470,21 +510,25 @@ void Slur::AddPositionerToArticulations(FloatingCurvePositioner *curve)
     }
 }
 
-Staff *Slur::CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax)
+Staff *Slur::CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax, char spanningType)
 {
-    return const_cast<Staff *>(std::as_const(*this).CalculatePrincipalStaff(staff, xMin, xMax));
+    return const_cast<Staff *>(std::as_const(*this).CalculatePrincipalStaff(staff, xMin, xMax, spanningType));
 }
 
-const Staff *Slur::CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax) const
+const Staff *Slur::CalculatePrincipalStaff(const Staff *staff, int xMin, int xMax, char spanningType) const
 {
     assert(staff);
 
-    const Staff *principalStaff = NULL;
+    const Staff *principalStaff = this->GetBrokenCrossStaffSource(staff, spanningType);
+    if (principalStaff) {
+        if (spanningType == SPANNING_START) principalStaff = this->GetStart()->GetAncestorStaff(RESOLVE_CROSS_STAFF);
+        if (spanningType == SPANNING_END) principalStaff = this->GetEnd()->GetAncestorStaff(RESOLVE_CROSS_STAFF);
+    }
 
     const SlurCurveDirection curveDir = this->GetDrawingCurveDir();
-    const SpannedElements spanned = this->CollectSpannedElements(staff, xMin, xMax);
+    const SpannedElements spanned = this->CollectSpannedElements(staff, xMin, xMax, spanningType);
     if (spanned.elements.empty()) {
-        return staff;
+        return principalStaff ? principalStaff : staff;
     }
 
     // The floating curve positioner of cross staff slurs should live in the lower/upper staff alignment

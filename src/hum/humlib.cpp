@@ -26094,9 +26094,14 @@ void HumdrumFileContent::analyzeBarlines(void) {
 	m_analyses.m_barlines_analyzed = true;
 	m_analyses.m_barlines_different = false;
 
-	string baseline;
-	string comparison;
-	bool baseQ;
+	string above = getKernAboveSignifier();
+	string below = getKernBelowSignifier();
+	if (above.empty()) {
+		above = ">";
+	}
+	if (below.empty()) {
+		below = "<";
+	}
 
 	HumdrumFileContent& infile = *this;
 	for (int i=0; i<infile.getLineCount(); i++) {
@@ -26108,9 +26113,8 @@ void HumdrumFileContent::analyzeBarlines(void) {
 		if (fieldcount <= 1) {
 			continue;
 		}
-		baseQ = false;
-		baseline = "";
-		comparison = "";
+		bool baseQ = false;
+		string baseline;
 		for (int j=0; j<infile[i].getFieldCount(); j++) {
 			HTp token = infile[i].token(j);
 			int subtrack = token->getSubtrack();
@@ -26122,39 +26126,37 @@ void HumdrumFileContent::analyzeBarlines(void) {
 				// don't check non-staff barlines
 				continue;
 			}
+			string style;
+			for (size_t k=0; k<token->size(); ++k) {
+				char ch = token->at(k);
+				if (isdigit(static_cast<unsigned char>(ch))) {
+					continue;
+				}
+				if (ch == ';') {
+					// A fermata's visibility and placement are independent of barline style.
+					bool hidden = token->compare(k+1, 1, "y") == 0;
+					if (!hidden) {
+						if (token->compare(k+1, above.size(), above) == 0) {
+							k += above.size();
+						} else if (token->compare(k+1, below.size(), below) == 0) {
+							k += below.size();
+						}
+					}
+					if (hidden || token->compare(k+1, 2, "yy") == 0) {
+						while (k+1 < token->size() && token->at(k+1) == 'y') {
+							++k;
+						}
+					}
+					continue;
+				}
+				style += ch;
+			}
 			if (!baseQ) {
-				baseline = "";
-				for (int k=0; k<(int)token->size(); k++) {
-					if (isdigit(token->at(k))) {
-						// ignore barnumbers
-						// maybe ignore fermatas
-						continue;
-					}
-					if (token->at(k) == ';') {
-						// ignore fermatas in comparison
-						continue;
-					}
-					baseline += token->at(k);
-				}
+				baseline = style;
 				baseQ = true;
-			} else {
-				comparison = "";
-				for (int k=0; k<(int)token->size(); k++) {
-					if (isdigit(token->at(k))) {
-						// ignore barnumbers;
-						// maybe ignore fermatas
-						continue;
-					}
-					if (token->at(k) == ';') {
-						// ignore fermatas in comparison
-						continue;
-					}
-					comparison += token->at(k);
-				}
-				if (comparison != baseline) {
-					allSame = false;
-					break;
-				}
+			} else if (style != baseline) {
+				allSame = false;
+				break;
 			}
 		}
 

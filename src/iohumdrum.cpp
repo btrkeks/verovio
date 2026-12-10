@@ -28761,6 +28761,15 @@ void HumdrumInput::addFermata(hum::HTp token, Object *parent)
         }
 
         int direction = getDirection(*token, ";");
+        if ((direction == 0) && token->isBarline()) {
+            // Use the conventional barline fermata signs when no RDF signifier is declared.
+            if (m_signifiers.above.empty() && (token->find(";>") != std::string::npos)) {
+                direction = 1;
+            }
+            else if (m_signifiers.below.empty() && (token->find(";<") != std::string::npos)) {
+                direction = -1;
+            }
+        }
         if (direction < 0) {
             setPlaceRelStaff(fermata, "below", false);
         }

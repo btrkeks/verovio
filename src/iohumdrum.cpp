@@ -26734,6 +26734,16 @@ void HumdrumInput::convertNote(Note *note, hum::HTp token, int staffadj, int sta
         note->SetStemMod(note->AttStems::StrToStemmodifier(std::to_string(stemslashes) + "slash"));
     }
 
+    // !LO:N:unison=merge|split overrides whether this note shares its notehead with a unison note in another
+    // layer. The engraving hint is kept as an @type token so that it survives an MEI round trip.
+    std::string unison = token->getLayoutParameter("N", "unison", subtoken);
+    if (unison == "merge") {
+        appendTypeTag(note, "unison-merge");
+    }
+    else if (unison == "split") {
+        appendTypeTag(note, "unison-split");
+    }
+
     std::string head = token->getLayoutParameter("N", "head", subtoken);
     if (head.empty()) {
         if (!ss[staffindex].m_notehead.empty()) {

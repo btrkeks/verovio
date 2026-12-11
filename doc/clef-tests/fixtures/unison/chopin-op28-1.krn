@@ -1,0 +1,63 @@
+!!!COM: Chopin, Fryderyk
+!!!OTL: Prelude, Op. 28 No. 1 (mm. 1-6)
+**kern	**kern
+*staff2	*staff1
+*clefF4	*clefG2
+*k[]	*k[]
+*M2/8	*M2/8
+*^	*^
+*Xtuplet	*Xtuplet	*Xtuplet	*Xtuplet
+=1	=1	=1	=1
+24ryy	24CCLL	24r	8ryy
+!LO:N:unison=merge	!	!	!
+12.G/L	24GG	24G<LL	.
+.	24EJJ	24cJJ	.
+.	8r	12gL	24e\LL
+24ryy	.	.	24c\
+24A/Jk	.	24aJk	24A\JJ
+=2	=2	=2	=2
+24ryy	24BBBLL	24r	8ryy
+!LO:N:unison=merge	!	!	!
+12.G/L	24GG	24G<LL	.
+.	24FJJ	24dJJ	.
+.	8r	12gL	24f\LL
+24ryy	.	.	24d\
+24A/Jk	.	24aJk	24A\JJ
+=3	=3	=3	=3
+24ryy	24CCLL	24r	8ryy
+!LO:N:unison=merge	!	!	!
+12.G/L	24GG	24G<LL	.
+.	24EJJ	24cJJ	.
+.	8r	12gL	24e\LL
+24ryy	.	.	24c\
+24A/Jk	.	24aJk	24A\JJ
+=4	=4	=4	=4
+24ryy	24EELL	24r	8ryy
+!LO:N:unison=merge	!	!	!
+12.B/L	24C	24B<LL	.
+.	24GJJ	24eJJ	.
+.	8r	12bL	24g\LL
+24ryy	.	.	24e\
+24c/Jk	.	24ccJk	24c\JJ
+=5	=5	=5	=5
+8ryy	24FFLL	24r	24ryy
+!	!	!	!LO:N:unison=merge
+.	24C	24e/LL	12.e\L
+.	24AJJ	24a/	.
+8ryy	8r	24cc/JJ	.
+.	.	24a/LL	24ryy
+.	.	24dd/JJ	24d\Jk
+=6	=6	=6	=6
+8ryy	24FF#LL	24r	24ryy
+!	!	!	!LO:N:unison=merge
+.	24D	24e/LL	12.e\L
+.	24cJJ	24a/	.
+8ryy	8r	24cc/JJ	.
+.	.	24a/LL	24ryy
+.	.	24dd/JJ	24d\Jk
+=	=	=	=
+*v	*v	*	*
+*	*v	*v
+*-	*-
+!!!RDF**kern: < = below
+!!!RDF**kern: > = above

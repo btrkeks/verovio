@@ -61,3 +61,9 @@ definitions, transforms and all primitives, including stroked ledger lines.
 It requires nonempty ink, clear rest/clef/key order, no pair overlap and stable
 repeated rendering. Run it against the unchanged library to reproduce the failure.
 This is a focused collision regression, not a universal styled-margin guarantee.
+
+`verify-unison.py` checks shared unison noteheads. Its `!LO:N:unison=merge` cases
+(Chopin Op. 28 No. 1 bars 1-6 and a dotted note against an unbeamed eighth) require
+one notehead, one dot right of the opposite stem or flag, and an unlifted bass beam
+under the cross-staff stem. Unmarked dotted unisons must stay side by side, and
+`!LO:N:unison=split` must separate an otherwise shared unison.

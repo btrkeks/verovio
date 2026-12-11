@@ -8,6 +8,7 @@
 #include "note.h"
 
 #include <iostream>
+#include <sstream>
 //----------------------------------------------------------------------------
 
 #include <cassert>
@@ -469,6 +470,16 @@ bool Note::IsUnisonWith(const Note *note, bool ignoreAccid) const
     if (!ignoreAccid && !this->IsEnharmonicWith(note)) return false;
 
     return ((this->GetPname() == note->GetPname()) && (this->GetOct() == note->GetOct()));
+}
+
+bool Note::HasTypeToken(const std::string &token) const
+{
+    std::istringstream types(this->GetType());
+    std::string type;
+    while (types >> type) {
+        if (type == token) return true;
+    }
+    return false;
 }
 
 void Note::SetNoteGroup(ChordNoteGroup *noteGroup, int position)

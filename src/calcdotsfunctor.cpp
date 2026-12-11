@@ -12,6 +12,8 @@
 #include "chord.h"
 #include "doc.h"
 #include "elementpart.h"
+#include "horizontalaligner.h"
+#include "layer.h"
 #include "note.h"
 #include "rest.h"
 #include "smufl.h"
@@ -117,6 +119,13 @@ FunctorCode CalcDotsFunctor::VisitNote(Note *note)
             flagShift += shift;
             dots->SetFlagShift(shift);
         }
+        else if (const Note *flagged = this->GetMergedUnisonWithFlag(note);
+            flagged && this->IsDotOverlappingWithFlag(flagged, staffSize, dotLocShift)) {
+            // HARDCODED
+            const int shift = m_doc->GetGlyphWidth(SMUFL_E240_flag8thUp, staffSize, drawingCueSize) * 0.8;
+            flagShift += shift;
+            dots->SetFlagShift(shift);
+        }
 
         int xRel = 2 * radius + flagShift;
         dots->SetDrawingXRel(std::max(dots->GetDrawingXRel(), xRel));
@@ -174,6 +183,28 @@ FunctorCode CalcDotsFunctor::VisitRest(Rest *rest)
     dots->SetDrawingXRel(std::max(dots->GetDrawingXRel(), xRel));
 
     return FUNCTOR_SIBLINGS;
+}
+
+const Note *CalcDotsFunctor::GetMergedUnisonWithFlag(const Note *note) const
+{
+    if (note->IsChordTone() || (note->GetDrawingDur() <= DURATION_2) || note->HasUnisonSplit()) return NULL;
+    const Alignment *alignment = note->GetAlignment();
+    if (!alignment) return NULL;
+
+    const Staff *staff = note->GetAncestorStaff(RESOLVE_CROSS_STAFF);
+    const Object *layer = note->GetFirstAncestor(LAYER);
+    ListOfConstObjects notes = alignment->FindAllDescendantsByType(NOTE, false);
+    for (const Object *object : notes) {
+        const Note *other = vrv_cast<const Note *>(object);
+        if ((other == note) || (other->GetFirstAncestor(LAYER) == layer)) continue;
+        if (other->IsChordTone() || (other->GetDots() > 0) || other->HasUnisonSplit()) continue;
+        if (!note->HasUnisonMerge() && !other->HasUnisonMerge()) continue;
+        if ((other->GetAncestorStaff(RESOLVE_CROSS_STAFF) != staff) || !note->IsUnisonWith(other, true)) continue;
+        if ((other->GetDrawingStemDir() != STEMDIRECTION_up) || other->IsInBeam()) continue;
+        if (other->GetDrawingStemLen() >= 3) continue;
+        return other;
+    }
+    return NULL;
 }
 
 bool CalcDotsFunctor::IsDotOverlappingWithFlag(const Note *note, const int staffSize, int dotLocShift) const

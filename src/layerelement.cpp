@@ -1161,6 +1161,11 @@ std::pair<int, bool> LayerElement::CalcElementHorizontalOverlap(const Doc *doc,
                 else if ((currentNote->GetDrawingDur() == DURATION_1) && (previousDuration == DURATION_1)) {
                     horizontalMargin = 0;
                 }
+                // An explicit split or merge override on either note decides whether compatible noteheads are
+                // shared. A merge lets dotted and undotted notes share the head; only the dotted note's dots draw.
+                const bool forceSplit = currentNote->HasUnisonSplit() || previousNote->HasUnisonSplit();
+                const bool forceMerge
+                    = !forceSplit && (currentNote->HasUnisonMerge() || previousNote->HasUnisonMerge());
                 if (!isPreviousChord || isEdgeElement || isChordElement) {
                     if ((currentNote->GetDrawingDur() == DURATION_2) && (previousDuration == DURATION_2)) {
                         isInUnison = true;
@@ -1181,7 +1186,8 @@ std::pair<int, bool> LayerElement::CalcElementHorizontalOverlap(const Doc *doc,
                     else if ((currentNote->GetDrawingDur() > DURATION_2) && (previousDuration > DURATION_2)) {
                         isInUnison = true;
                     }
-                    if (isInUnison && (currentNote->GetDots() == previousNote->GetDots())) {
+                    if (isInUnison && !forceSplit
+                        && (forceMerge || (currentNote->GetDots() == previousNote->GetDots()))) {
                         continue;
                     }
                     else {

@@ -52,6 +52,12 @@ private:
      */
     bool IsDotOverlappingWithFlag(const Note *note, const int staffSize, int dotLocShift) const;
 
+    /**
+     * Return an undotted, flagged up-stem note from another layer that is explicitly merged into the notehead
+     * of the dotted note. Its flag then sits right next to the dots of the shared notehead.
+     */
+    const Note *GetMergedUnisonWithFlag(const Note *note) const;
+
 public:
     //
 private:

@@ -13,6 +13,7 @@
 #include "elementpart.h"
 #include "ftrem.h"
 #include "layer.h"
+#include "note.h"
 #include "rest.h"
 #include "staff.h"
 
@@ -382,6 +383,7 @@ int AdjustBeamsFunctor::CalcLayerOverlap(const LayerElement *beamElement) const
     for (const Object *object : collidingElementsList) {
         const LayerElement *layerElement = vrv_cast<const LayerElement *>(object);
         if (!beamElement->HorizontalContentOverlap(object)) continue;
+        if (this->SharesBeamNotehead(beamElement, layerElement)) continue;
         const int elementBottom = layerElement->GetContentBottom();
         const int elementTop = layerElement->GetContentTop();
         if (m_directionBias > 0) {
@@ -422,6 +424,26 @@ int AdjustBeamsFunctor::CalcLayerOverlap(const LayerElement *beamElement) const
     }
     const int adjust = this->AdjustOverlapToHalfUnit(overlap, unit);
     return adjust;
+}
+
+bool AdjustBeamsFunctor::SharesBeamNotehead(const LayerElement *beamElement, const LayerElement *element) const
+{
+    if (!beamElement->Is(BEAM) || !element->Is(NOTE)) return false;
+    const Note *note = vrv_cast<const Note *>(element);
+    if (note->IsChordTone()) return false;
+
+    const Beam *beam = vrv_cast<const Beam *>(beamElement);
+    for (const BeamElementCoord *coord : beam->m_beamSegment.m_beamElementCoordRefs) {
+        if (!coord->m_element || !coord->m_element->Is(NOTE)) continue;
+        const Note *beamNote = vrv_cast<const Note *>(coord->m_element);
+        if (!note->HasUnisonMerge() && !beamNote->HasUnisonMerge()) continue;
+        if (note->HasUnisonSplit() || beamNote->HasUnisonSplit()) continue;
+        if ((beamNote->GetAlignment() == note->GetAlignment()) && beamNote->IsUnisonWith(note, true)
+            && (beamNote->GetDrawingX() == note->GetDrawingX())) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int AdjustBeamsFunctor::AdjustOverlapToHalfUnit(int overlap, int unit) const

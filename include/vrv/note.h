@@ -173,6 +173,16 @@ public:
     bool IsUnisonWith(const Note *note, bool ignoreAccid = false) const;
 
     /**
+     * @name Explicit unison notehead overrides, encoded as the @type tokens "unison-merge" and "unison-split".
+     * A merge lets a unison with another layer share one notehead even when the dots differ; a split always
+     * draws the two noteheads side by side.
+     */
+    ///@{
+    bool HasUnisonMerge() const { return this->HasTypeToken("unison-merge"); }
+    bool HasUnisonSplit() const { return this->HasTypeToken("unison-split"); }
+    ///@}
+
+    /**
      * @name Setter and getter for the chord note group and the position of the note
      */
     ///@{
@@ -328,6 +338,11 @@ private:
      * Get the pitch difference in semitones of the accidental (implicit or explicit) for this note.
      */
     int GetChromaticAlteration() const;
+
+    /**
+     * Return true if the whitespace-separated @type list contains the given token.
+     */
+    bool HasTypeToken(const std::string &token) const;
 
 public:
     //

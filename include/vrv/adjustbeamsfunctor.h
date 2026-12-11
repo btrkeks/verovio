@@ -59,6 +59,12 @@ private:
      */
     int CalcLayerOverlap(const LayerElement *beamElement) const;
 
+    /**
+     * Return true if the element is a note explicitly merged into the notehead of one of the beam's notes.
+     * Its stem leaves the shared notehead, so it cannot be avoided by moving the beam.
+     */
+    bool SharesBeamNotehead(const LayerElement *beamElement, const LayerElement *element) const;
+
     // Rounds the overlap to the closest multiple of a half unit
     int AdjustOverlapToHalfUnit(int overlap, int unit) const;
 

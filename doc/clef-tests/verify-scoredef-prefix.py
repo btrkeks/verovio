@@ -116,6 +116,19 @@ class ScoreDefPrefix(unittest.TestCase):
                     layer = measure.find(f'{MEI}staff/{MEI}layer')
                     self.assertIs(layer[0], clef)
 
+    def test_split_restating_a_clef_keeps_the_visible_copy(self):
+        # Burgmüller Op. 100 No. 3, m. 86: the split restates the clef in both layers and hides one copy.
+        for repeat in ['=2:|!', '=2']:
+            with self.subTest(repeat=repeat):
+                kern = ('**kern\t**kern\n*clefF4\t*clefG2\n*M3/4\t*M3/4\n=1\t=1\n2.C\t2.c\n'
+                        f'{repeat}\t{repeat}\n*^\t*\n*clefF4yy\t*clefF4\t*\n8r\t2.F\t2.cc\n'
+                        '8D\t.\t.\n2E\t.\t.\n==\t==\t==\n*v\t*v\t*\n*-\t*-\n')
+                root = self.render(kern)
+                clefs = {clef.get(ID): clef.get('visible') for clef in root.iter(MEI + 'clef')}
+                self.assertIn('clef-L8F2', clefs)
+                self.assertIsNone(clefs['clef-L8F2'])
+                self.assertNotIn('clef-L8F1', clefs)
+
     def test_double_repeat_barlines_stay_joined(self):
         kern = '**kern\n*clefF4\n*M2/4\n=1\n2C\n=2:|!|:\n*clefG2\n2d\n==\n*-\n'
         siblings, measure = self.measures(kern)

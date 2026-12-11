@@ -22123,6 +22123,22 @@ void HumdrumInput::addSystemClefKeyTimeChange(int contextStartLine, int startlin
                 signatureOnLine = true;
             }
             else if (token->isClef()) {
+                // A spine split can restate the clef in every new layer, with the copies hidden by `yy`.
+                // The staff shows the visible clef, so a hidden copy must not take its place.
+                if (token->find("yy") != std::string::npos) {
+                    bool visibleOnLine = false;
+                    for (int k = 0; k < infile[i].getFieldCount(); ++k) {
+                        hum::HTp other = infile.token(i, k);
+                        if ((other != token) && other->isClef() && (m_rkern.at(other->getTrack()) == staffindex)
+                            && (other->find("yy") == std::string::npos)) {
+                            visibleOnLine = true;
+                            break;
+                        }
+                    }
+                    if (visibleOnLine) {
+                        continue;
+                    }
+                }
                 hum::HTp previous = previousClef.at(staffindex);
                 if (previous && ((previous->getLineIndex() == i) || (*previous == *token))) {
                     continue;
